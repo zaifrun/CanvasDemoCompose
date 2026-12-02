@@ -36,11 +36,16 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
 class MainActivity : ComponentActivity() {
@@ -50,40 +55,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             CanvasDemoTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    MainScreen(modifier = Modifier.padding(innerPadding))
+                    Column(modifier = Modifier.padding(innerPadding)) { }
+                    DrawPoints()
+                    DrawImage(R.drawable.everest,100,700,300.dp, 300.dp)
+
+
                 }
             }
         }
     }
 }
 
- lateinit var gameState: GameState
 
-@Composable
-fun MainScreen(modifier: Modifier = Modifier) {
-   // DrawText()
-    //DrawPoints()
-   // DrawPath()
-   // ShadowCircle()
-   // DrawImage()
-    gameState = remember { GameState() }
-
-    Column(modifier = modifier.fillMaxSize()) {
-        Row() {
-            Button(onClick = {
-                gameState.direction = DIRECTION.LEFT
-            }) { Text(text = "Left") }
-            Button(onClick = {
-                gameState.direction = DIRECTION.RIGTH
-            }) { Text(text = "Right") }
-
-            Button(onClick = {
-                gameState.gameRunning = !gameState.gameRunning
-            }) { Text(text = if (gameState.gameRunning) "Pause" else "Run") }
-        }
-        PacmanAnimation(gameState = gameState)
-    }
-}
 
 @Composable
 fun DrawText() {
@@ -119,17 +102,20 @@ fun DrawText() {
 }
 
 @Composable
-fun DrawImage() {
+fun DrawImage(resId  : Int, x : Int, y : Int, width: Dp, height:Dp) {
 
-    val image = ImageBitmap.imageResource(id = R.drawable.vacation)
+    val image = ImageBitmap.imageResource(id = resId)
 
     Canvas(
         modifier = Modifier
             .size(360.dp, 270.dp)
     ) {
+        val xlen = size.width
+        val ylen = size.height
         drawImage(
             image = image,
-            topLeft = Offset(x = 0f, y = 0f),
+            dstSize = IntSize(width.toPx().roundToInt(), height.toPx().roundToInt()),
+            dstOffset = IntOffset(x = x, y = y),
             colorFilter = ColorFilter.tint(
                 color = Color(0xADFFAA2E),
                 blendMode = BlendMode.ColorBurn
@@ -163,67 +149,6 @@ fun DrawPoints() {
 }
 
 
-@Composable
-fun PacmanAnimation(gameState: GameState) {
-    // Pac-Man position and mouth angle state
-    var pacmanX by remember { mutableStateOf(0f) }
-    var pacmanY by remember { mutableStateOf(300f) }
-    var mouthAngle by remember { mutableStateOf(30f) }
-    var mouthOpening by remember { mutableStateOf(true) }
-
-    // Animation loop: ~30 FPS
-    LaunchedEffect(Unit) {
-        while (true) {
-            if (gameState.gameRunning) {
-
-                // Move Pac-Man horizontally
-                if (gameState.direction== DIRECTION.RIGTH)
-                    pacmanX += 5f
-                else if (gameState.direction == DIRECTION.LEFT)
-                    pacmanX -= 5f
-                if (pacmanX > 1000f) pacmanX = -99f // wrap around
-                if (pacmanX < -100) pacmanX = 950f
-
-                // Animate mouth opening/closing
-                if (mouthOpening) {
-                    mouthAngle += 2f
-                    if (mouthAngle >= 45f) mouthOpening = false
-                } else {
-                    mouthAngle -= 2f
-                    if (mouthAngle <= 0f) mouthOpening = true
-                }
-
-            }
-            delay(20.milliseconds) // 50 FPS
-
-        }
-    }
-
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        drawPacman(this, pacmanX, pacmanY, mouthAngle)
-    }
-}
-
-// Draw Pac-Man at given coordinates
-fun drawPacman(drawScope: DrawScope, x: Float, y: Float, mouthAngle: Float) {
-    with(drawScope) {
-        val radius = min(size.width, size.height) / 10
-        val pacmanColor = Color.Yellow
-
-        translate(left = x, top = y) {
-            rotate(0f) {
-                // Draw Pac-Man body with mouth cutout
-                drawArc(
-                    color = pacmanColor,
-                    startAngle = mouthAngle,
-                    sweepAngle = 360f - mouthAngle * 2,
-                    useCenter = true,
-                    size = androidx.compose.ui.geometry.Size(radius * 2, radius * 2)
-                )
-            }
-        }
-    }
-}
 
 @Composable
 fun DrawPath() {
@@ -384,10 +309,3 @@ fun DrawLine() {
     }
 }
 
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    CanvasDemoTheme {
-        MainScreen()
-    }
-}
